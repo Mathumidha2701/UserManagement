@@ -1,0 +1,23 @@
+body {
+    font-family: Arial, sans-serif;
+    background: #f3f3f9;
+    margin: 0;
+    padding: 0;
+}
+.container {
+    text-align: center;
+    margin-top: 100px;
+}
+h1 {
+    color: #4a148c;
+}
+.btn {
+    padding: 10px 20px;
+    background: #7e57c2;
+    color: white;
+    border-radius: 5px;
+    text-decoration: none;
+}
+.btn:hover {
+    background: #5e35b1;
+}
