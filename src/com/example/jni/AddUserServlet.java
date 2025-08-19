@@ -11,39 +11,23 @@ public class AddUserServlet extends HttpServlet {
             throws ServletException, IOException {
 
         String username = request.getParameter("username");
-        String fullname = request.getParameter("fullname");
         int deptId = Integer.parseInt(request.getParameter("dept_id"));
         int groupId = Integer.parseInt(request.getParameter("group_id"));
 
-        Connection conn = null;
-        PreparedStatement stmt = null;
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(
+                     "INSERT INTO users (username, dept_id, group_id) VALUES (?, ?, ?)")) {
 
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-            conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/user_management", "root", "Mathu@27");
-
-            String sql = "INSERT INTO users (username, full_name, dept_id, group_id) VALUES (?, ?, ?, ?)";
-            stmt = conn.prepareStatement(sql);
             stmt.setString(1, username);
-            stmt.setString(2, fullname);
-            stmt.setInt(3, deptId);
-            stmt.setInt(4, groupId);
-
-            int rows = stmt.executeUpdate();
-
-            response.setContentType("text/html");
-            PrintWriter out = response.getWriter();
-            if (rows > 0) {
-                out.println("<p style='color:green;'>User added successfully!</p>");
-            } else {
-                out.println("<p style='color:red;'>Failed to add user.</p>");
-            }
+            stmt.setInt(2, deptId);
+            stmt.setInt(3, groupId);
+            stmt.executeUpdate();
 
         } catch (Exception e) {
             throw new ServletException(e);
-        } finally {
-            try { if (stmt != null) stmt.close(); } catch (Exception ignored) {}
-            try { if (conn != null) conn.close(); } catch (Exception ignored) {}
         }
+
+        // Redirect back to ManageUsersServlet
+        response.sendRedirect(request.getContextPath() + "/ManageUsersServlet");
     }
 }

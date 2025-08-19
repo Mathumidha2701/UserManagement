@@ -23,8 +23,9 @@ public class HRServlet extends HttpServlet {
             );
             ResultSet rs = ps.executeQuery();
             request.setAttribute("requests", rs);
-            RequestDispatcher rd = request.getRequestDispatcher("jsp/hr_dashboard.jsp");
-            rd.forward(request, response);
+            //RequestDispatcher rd = request.getRequestDispatcher("jsp/hr_dashboard.jsp");
+            //rd.forward(request, response);
+            response.sendRedirect(request.getContextPath() + "/jsp/hr_dashboard.jsp");
         } catch (Exception e) {
             throw new ServletException(e);
         }

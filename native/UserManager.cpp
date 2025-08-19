@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <lm.h>            // NetUserAdd/Del/SetInfo, NetUserGetLocalGroups
 #include <lmapibuf.h>      // NetApiBufferFree
+#include <vector>
 #include <string>
 #include "com_example_jni_UserManager.h"
 
@@ -173,29 +174,47 @@ Java_com_example_jni_UserManager_updateUser
     return (n == NERR_Success) ? JNI_TRUE : JNI_FALSE;
 }
 
-JNIEXPORT jboolean JNICALL Java_com_example_jni_UserManager_addUserToAdminGroup
-  (JNIEnv *env, jobject obj, jstring jUsername) {
+JNIEXPORT jobject JNICALL Java_com_example_jni_UserManager_listAllUsers
+  (JNIEnv *env, jobject obj) {
+    LPUSER_INFO_0 pBuf = NULL;
+    DWORD dwLevel = 0;
+    DWORD dwPrefMaxLen = MAX_PREFERRED_LENGTH;
+    DWORD dwEntriesRead = 0;
+    DWORD dwTotalEntries = 0;
+    NET_API_STATUS nStatus;
 
-    const jchar* username = env->GetStringChars(jUsername, NULL);
+    std::vector<std::wstring> userList;
 
-    LOCALGROUP_MEMBERS_INFO_3 account;
-    account.lgrmi3_domainandname = (LPWSTR)username;
+    nStatus = NetUserEnum(NULL, dwLevel, FILTER_NORMAL_ACCOUNT,
+                          (LPBYTE*)&pBuf, dwPrefMaxLen,
+                          &dwEntriesRead, &dwTotalEntries, NULL);
 
-    NET_API_STATUS status = NetLocalGroupAddMembers(
-        NULL, // local machine
-        L"Administrators", // group
-        3,
-        (LPBYTE)&account,
-        1
-    );
-
-    env->ReleaseStringChars(jUsername, username);
-
-    if (status == NERR_Success) {
-        return JNI_TRUE;
-    } else {
-        return JNI_FALSE;
+    if ((nStatus == NERR_Success || nStatus == ERROR_MORE_DATA) && pBuf != NULL) {
+        LPUSER_INFO_0 pTmpBuf;
+        DWORD i;
+        for (i = 0, pTmpBuf = pBuf; i < dwEntriesRead; i++, pTmpBuf++) {
+            if (pTmpBuf != NULL) {
+                userList.push_back(pTmpBuf->usri0_name);
+            }
+        }
     }
-}
 
+    if (pBuf != NULL) {
+        NetApiBufferFree(pBuf);
+    }
+
+    // Convert vector<wstring> -> java.util.ArrayList<String>
+    jclass arrayListClass = env->FindClass("java/util/ArrayList");
+    jmethodID init = env->GetMethodID(arrayListClass, "<init>", "()V");
+    jobject arrayListObj = env->NewObject(arrayListClass, init);
+
+    jmethodID addMethod = env->GetMethodID(arrayListClass, "add", "(Ljava/lang/Object;)Z");
+
+    for (const auto &u : userList) {
+        jstring juser = env->NewString((const jchar*)u.c_str(), (jsize)u.size());
+        env->CallBooleanMethod(arrayListObj, addMethod, juser);
+    }
+
+    return arrayListObj;
+}
 } // extern "C"

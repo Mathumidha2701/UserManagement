@@ -29,6 +29,7 @@ if ("create".equalsIgnoreCase(action)) {
 }
         String targetUser = request.getParameter("targetUser");
         String password = request.getParameter("password"); // for CREATE
+        String newpassword = request.getParameter("newpassword"); // for UPDATE
 
         
         HttpSession session = request.getSession();
@@ -36,7 +37,6 @@ if ("create".equalsIgnoreCase(action)) {
         int requestedBy = 0;
         try (Connection conn = DBUtil.getConnection()) {
 
-            // 🔹 Fetch dept_id & group_id of the logged-in admin
             int deptId = 0, groupId = 0;
             String fetchSql = "SELECT user_id,dept_id, group_id FROM users WHERE username = ?";
             try (PreparedStatement ps = conn.prepareStatement(fetchSql)) {
@@ -49,9 +49,8 @@ if ("create".equalsIgnoreCase(action)) {
                 }
             }
            
-            // 🔹 Insert request into requests table
-            String sql = "INSERT INTO requests (requested_by, operation, target_user, dept_id, group_id, password, status, created_at) " +
-                         "VALUES (?, ?, ?, ?, ?, ?, 'PENDING_HR', NOW())";
+            String sql = "INSERT INTO requests (requested_by, operation, target_user, dept_id, group_id, password, newpassword, status, created_at) " +
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING_HR', NOW())";
 
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setString(1, username);
@@ -60,6 +59,7 @@ if ("create".equalsIgnoreCase(action)) {
                 ps.setInt(4, deptId);
                 ps.setInt(5, groupId);
                 ps.setString(6, password);
+                ps.setString(7, newpassword);
 
                 int rows = ps.executeUpdate();
                 if (rows > 0) {

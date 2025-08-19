@@ -16,20 +16,18 @@ public class LoginServlet extends HttpServlet {
         String password = request.getParameter("password");
 
         try {
-            // 1. Check Windows login via JNI
             if (!um.validateWindowsUser(username, password)) {
                 response.getWriter().println("Invalid User");
                 return;
             }
 
-            // 2. Check if Windows Admin
+         
             if (um.isWindowsAdmin(username)) {
                 request.getSession().setAttribute("username", username);
-                response.sendRedirect(request.getContextPath() + "/jsp/sysadmin_dashboard.jsp");
+                request.getSession().setAttribute("role", "sysadmin");
+                response.sendRedirect(request.getContextPath() + "/SysAdminServlet");
                 return;
             }
-
-            // 3. Check in application users table
             Connection con = DBUtil.getConnection();
             PreparedStatement ps = con.prepareStatement("SELECT group_id FROM users WHERE username=?");
             ps.setString(1, username);
@@ -39,10 +37,12 @@ public class LoginServlet extends HttpServlet {
                 int groupId = rs.getInt("group_id");
                 request.getSession().setAttribute("username", username);
 
-                if (groupId == 1) { // Admin_group
+                if (groupId == 1) { 
                     response.sendRedirect(request.getContextPath() + "/jsp/admin_dashboard.jsp");
-                } else if (groupId == 2) { // HR_group
+                    request.getSession().setAttribute("role", "admin");
+                } else if (groupId == 2) { 
                     response.sendRedirect(request.getContextPath() + "/jsp/hr_dashboard.jsp");
+                    request.getSession().setAttribute("role", "hr");
                 }
             } else {
                 response.getWriter().println("Your are Non admin User");

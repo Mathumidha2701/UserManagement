@@ -1,6 +1,17 @@
 <%@ page import="java.sql.*,com.example.jni.DBUtil" %>
 <%@ page session="true" %>
+<%
+   
+    response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate"); // HTTP 1.1
+    response.setHeader("Pragma", "no-cache");                                   // HTTP 1.0
+    response.setDateHeader("Expires", 0);                                       // Proxies
 
+    String user = (String) session.getAttribute("username");
+    if (user == null) {
+        response.sendRedirect(request.getContextPath() + "/jsp/login.jsp");
+        return; 
+    }
+%>
 <html>
 <head>
     <title>HR Dashboard</title>
@@ -12,7 +23,6 @@
 
     <table border="1" cellpadding="8" cellspacing="0">
         <tr>
-            <th>Request ID</th>
             <th>Requested By</th>
             <th>Action</th>
             <th>Username</th>
@@ -27,7 +37,6 @@
             while (rs.next()) {
         %>
         <tr>
-            <td><%= rs.getInt("request_id") %></td>
             <td><%= rs.getString("requested_by") %></td>
             <td><%= rs.getString("operation") %></td>
             <td><%= rs.getString("target_user") %></td>
@@ -46,6 +55,6 @@
     </table>
 
     <p><a href="request_history.jsp">View Request History</a></p>
-    <p><a href="/logout.jsp">Logout</a></p>
+    <p><a href="logout.jsp">Logout</a></p>
 </body>
 </html>
